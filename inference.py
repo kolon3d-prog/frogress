@@ -7,18 +7,17 @@ from mediapipe.python.solutions import drawing_utils
 from mediapipe.python.solutions import drawing_styles
 from mediapipe.python.solutions import pose
 from mediapipe.framework.formats import landmark_pb2
+import os
 
+valid_extensions = (".jpg", ".jpeg", ".png")
+
+base_options = python.BaseOptions("pose_landmarker_heavy.task")
+options = vision.PoseLandmarkerOptions(
+    base_options=base_options,
+    output_segmentation_masks=False)
 detector = vision.PoseLandmarker.create_from_options(options)
 
-parentPath = input("what's the path for your first image:")
-childPath = input("what's the path for your next images folder:")
-
-def getLandmarksPositionsOnScreen(model_asset_path, imagePath, landmark_indices):
-    base_options = python.BaseOptions(model_asset_path)
-    options = vision.PoseLandmarkerOptions(
-        base_options=base_options,
-        output_segmentation_masks=False)
-
+def getLandmarksPositionsOnScreen(imagePath, landmark_indices):
     image = mp.Image.create_from_file(imagePath)
 
     detection_result = detector.detect(image)
@@ -40,8 +39,8 @@ def getLandmarksPositionsOnScreen(model_asset_path, imagePath, landmark_indices)
         print("unluko")
     return all_poses_landmarks
 
-# parentImg = getLandmarksPositionsOnScreen("pose_landmarker_lite.task", "assets/girl-4051811_960_720.jpg", [11, 12])
-# childImg = getLandmarksPositionsOnScreen("pose_landmarker_lite.task", "assets/alex4663-runner-942109.jpg", [11, 12])
+# parentImg = getLandmarksPositionsOnScreen("pose_landmarker_heavy.task", "assets/girl-4051811_960_720.jpg", [11, 12])
+# childImg = getLandmarksPositionsOnScreen("pose_landmarker_heavy.task", "assets/alex4663-runner-942109.jpg", [11, 12])
 
 def transformImage(parentImgPath, childImgPath, parentImgPixel, childImgPixel, transformedName):
     img1 = cv2.imread(childImgPath)
@@ -58,3 +57,22 @@ def transformImage(parentImgPath, childImgPath, parentImgPixel, childImgPixel, t
     cv2.imwrite(transformedName, warpedImg2)
 
 # transformImage("assets/girl-4051811_960_720.jpg", "assets/alex4663-runner-942109.jpg", parentImg, childImg, "transformImage1.jpg")
+
+parentPath = input("what's the path for your first image:")
+childPath = input("what's the path for your next images folder:")
+outputPath = input("where do you want your pictures:")
+landmarks = input("which 2 landmarks do you want? enter them separated by a space:")
+
+landmarksList = [int(x) for x in landmarks.split()]
+
+
+folderContent = os.listdir(childPath)
+image_files = [f for f in folderContent if f.lower().endswith(valid_extensions)]
+print(image_files)
+print(len(image_files))
+
+parentImg = getLandmarksPositionsOnScreen(parentPath, landmarksList)
+
+for filename in image_files:
+    childImg = getLandmarksPositionsOnScreen(childPath + filename, landmarksList)
+    transformImage(parentPath, childPath + filename, parentImg, childImg, f"{outputPath}{filename}modified.jpg")
